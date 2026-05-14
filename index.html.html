@@ -1,0 +1,244 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .app { padding: 1.5rem 0; max-width: 680px; }
+  .header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+  .logo { width: 40px; height: 40px; border-radius: 10px; background: #1D9E75; display: flex; align-items: center; justify-content: center; }
+  .logo i { font-size: 20px; color: #fff; }
+  .title { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .card-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
+  .badge-connected { background: #E1F5EE; color: #0F6E56; }
+  .badge-disconnected { background: #F1EFE8; color: #5F5E5A; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.9rem 1rem; }
+  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); font-family: var(--font-mono); }
+  .metric-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); font-size: 14px; cursor: pointer; transition: background 0.15s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 500; }
+  .btn-primary:hover { background: #0F6E56; }
+  .btn-danger { border-color: var(--color-border-tertiary); color: #A32D2D; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .addr { font-family: var(--font-mono); font-size: 13px; color: var(--color-text-secondary); }
+  .network-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 3px 9px; font-size: 12px; color: var(--color-text-secondary); font-family: var(--font-mono); }
+  .section-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+  .divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); margin: 12px 0; }
+  .link { color: #1D9E75; text-decoration: none; font-size: 13px; }
+  .link:hover { text-decoration: underline; }
+  .error-msg { font-size: 13px; color: #A32D2D; margin-top: 8px; padding: 8px 12px; background: #FCEBEB; border-radius: var(--border-radius-md); }
+  .rpc-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .rpc-item { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); }
+  .rpc-name { font-size: 12px; color: var(--color-text-secondary); min-width: 90px; }
+  .rpc-url { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .copy-btn { background: none; border: none; cursor: pointer; color: var(--color-text-secondary); padding: 2px 4px; border-radius: 4px; }
+  .copy-btn:hover { color: #1D9E75; }
+  #toast { position: fixed; bottom: 1rem; right: 1rem; background: #1D9E75; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+</style>
+
+<h2 class="sr-only">Arc Testnet dApp — подключение кошелька и информация о сети</h2>
+
+<div class="app">
+  <div class="header">
+    <div class="logo"><i class="ti ti-topology-star-3" aria-hidden="true"></i></div>
+    <div>
+      <div class="title">Arc Testnet dApp</div>
+      <div class="subtitle">Chain ID 5042002 · USDC gas token</div>
+    </div>
+  </div>
+
+  <div class="card" id="wallet-card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="card-label">Кошелёк</div>
+      <span class="badge badge-disconnected" id="status-badge"><span class="dot"></span> Не подключён</span>
+    </div>
+    <div id="disconnected-view">
+      <p style="font-size:14px; color:var(--color-text-secondary); margin-bottom:12px;">Подключите кошелёк MetaMask, Rabby, Coinbase или Rainbow к Arc Testnet.</p>
+      <button class="btn btn-primary" id="connect-btn" onclick="connectWallet()">
+        <i class="ti ti-wallet" aria-hidden="true"></i> Подключить кошелёк
+      </button>
+      <div id="error-box" style="display:none" class="error-msg"></div>
+    </div>
+    <div id="connected-view" style="display:none">
+      <div class="row" style="margin-bottom:8px">
+        <span class="addr" id="addr-display">0x0000…0000</span>
+        <button class="copy-btn" onclick="copyAddr()" aria-label="Скопировать адрес"><i class="ti ti-copy" style="font-size:16px"></i></button>
+      </div>
+      <hr class="divider">
+      <button class="btn btn-danger" onclick="disconnectWallet()" style="font-size:13px; padding:6px 12px;">
+        <i class="ti ti-plug-x" aria-hidden="true"></i> Отключить
+      </button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="metric">
+      <div class="metric-label">Chain ID</div>
+      <div class="metric-value">5042002</div>
+      <div class="metric-sub">Arc Testnet</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Газ</div>
+      <div class="metric-value">USDC</div>
+      <div class="metric-sub">18 decimals</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">RPC эндпоинты</div>
+    <ul class="rpc-list">
+      <li class="rpc-item">
+        <span class="rpc-name">Primary</span>
+        <span class="rpc-url">https://rpc.testnet.arc.network</span>
+        <button class="copy-btn" onclick="copyText('https://rpc.testnet.arc.network')" aria-label="Скопировать"><i class="ti ti-copy" style="font-size:14px"></i></button>
+      </li>
+      <li class="rpc-item">
+        <span class="rpc-name">Blockdaemon</span>
+        <span class="rpc-url">https://rpc.blockdaemon.testnet.arc.network</span>
+        <button class="copy-btn" onclick="copyText('https://rpc.blockdaemon.testnet.arc.network')" aria-label="Скопировать"><i class="ti ti-copy" style="font-size:14px"></i></button>
+      </li>
+      <li class="rpc-item">
+        <span class="rpc-name">dRPC</span>
+        <span class="rpc-url">https://rpc.drpc.testnet.arc.network</span>
+        <button class="copy-btn" onclick="copyText('https://rpc.drpc.testnet.arc.network')" aria-label="Скопировать"><i class="ti ti-copy" style="font-size:14px"></i></button>
+      </li>
+      <li class="rpc-item">
+        <span class="rpc-name">QuickNode</span>
+        <span class="rpc-url">https://rpc.quicknode.testnet.arc.network</span>
+        <button class="copy-btn" onclick="copyText('https://rpc.quicknode.testnet.arc.network')" aria-label="Скопировать"><i class="ti ti-copy" style="font-size:14px"></i></button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Полезные ссылки</div>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+      <div class="row">
+        <span style="font-size:13px; color:var(--color-text-secondary);"><i class="ti ti-world" style="font-size:15px; vertical-align:-2px; margin-right:6px" aria-hidden="true"></i>Explorer</span>
+        <a href="https://testnet.arcscan.app" class="link" target="_blank">testnet.arcscan.app ↗</a>
+      </div>
+      <div class="row">
+        <span style="font-size:13px; color:var(--color-text-secondary);"><i class="ti ti-droplet" style="font-size:15px; vertical-align:-2px; margin-right:6px" aria-hidden="true"></i>Faucet</span>
+        <a href="https://faucet.circle.com" class="link" target="_blank">faucet.circle.com ↗</a>
+      </div>
+      <div class="row">
+        <span style="font-size:13px; color:var(--color-text-secondary);"><i class="ti ti-book" style="font-size:15px; vertical-align:-2px; margin-right:6px" aria-hidden="true"></i>Docs</span>
+        <a href="https://docs.arc.io" class="link" target="_blank">docs.arc.io ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Скопировано!</div>
+
+<script>
+const ARC_CHAIN_ID = '0x4CFC52';
+const ARC_CHAIN = {
+  chainId: ARC_CHAIN_ID,
+  chainName: 'Arc Testnet',
+  nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
+  rpcUrls: ['https://rpc.testnet.arc.network'],
+  blockExplorerUrls: ['https://testnet.arcscan.app']
+};
+
+let connected = false;
+let currentAddr = '';
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || 'Скопировано!';
+  t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2000);
+}
+
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('Скопировано!'));
+}
+
+function copyAddr() {
+  if (currentAddr) copyText(currentAddr);
+}
+
+function truncate(addr) {
+  return addr.slice(0, 6) + '…' + addr.slice(-4);
+}
+
+function setConnected(addr) {
+  connected = true;
+  currentAddr = addr;
+  document.getElementById('disconnected-view').style.display = 'none';
+  document.getElementById('connected-view').style.display = 'block';
+  document.getElementById('addr-display').textContent = truncate(addr);
+  const badge = document.getElementById('status-badge');
+  badge.className = 'badge badge-connected';
+  badge.innerHTML = '<span class="dot"></span> Подключён';
+}
+
+function setDisconnected() {
+  connected = false;
+  currentAddr = '';
+  document.getElementById('disconnected-view').style.display = 'block';
+  document.getElementById('connected-view').style.display = 'none';
+  const badge = document.getElementById('status-badge');
+  badge.className = 'badge badge-disconnected';
+  badge.innerHTML = '<span class="dot"></span> Не подключён';
+}
+
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = msg;
+  box.style.display = 'block';
+  setTimeout(() => box.style.display = 'none', 5000);
+}
+
+async function connectWallet() {
+  const btn = document.getElementById('connect-btn');
+  if (!window.ethereum) {
+    showError('Кошелёк не найден. Установите MetaMask или другой браузерный кошелёк.');
+    return;
+  }
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ti ti-loader-2" aria-hidden="true"></i> Подключение…';
+  try {
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    try {
+      await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: ARC_CHAIN_ID }] });
+    } catch(e) {
+      if (e.code === 4902) {
+        await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [ARC_CHAIN] });
+      } else if (e.code !== 4001) throw e;
+    }
+    setConnected(accounts[0]);
+  } catch(err) {
+    if (err.code === 4001) {
+      showError('Запрос отклонён. Попробуйте снова.');
+    } else {
+      showError('Что-то пошло не так. Попробуйте снова.');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ti ti-wallet" aria-hidden="true"></i> Подключить кошелёк';
+  }
+}
+
+async function disconnectWallet() {
+  setDisconnected();
+}
+
+if (window.ethereum) {
+  window.ethereum.request({ method: 'eth_accounts' }).then(accounts => {
+    if (accounts && accounts.length > 0) setConnected(accounts[0]);
+  });
+  window.ethereum.on('accountsChanged', accounts => {
+    if (accounts.length > 0) setConnected(accounts[0]);
+    else setDisconnected();
+  });
+}
+</script>
